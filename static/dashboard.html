@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Workshop - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .auftraege-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            background: #f0f0f0;
+        }
+        
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .auftrag-card {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 5px solid #ccc;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .auftrag-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .auftrag-card.status-NICHT_BEGONNEN {
+            border-left-color: #ff6b6b;
+        }
+        
+        .auftrag-card.status-IN_BEARBEITUNG {
+            border-left-color: #ffd43b;
+        }
+        
+        .auftrag-card.status-FERTIG {
+            border-left-color: #51cf66;
+        }
+        
+        .auftrag-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .auftrag-nummer {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .status-NICHT_BEGONNEN {
+            background: #ffe0e0;
+            color: #c92a2a;
+        }
+        
+        .status-IN_BEARBEITUNG {
+            background: #fff3bf;
+            color: #f08c00;
+        }
+        
+        .status-FERTIG {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+        
+        .auftrag-info {
+            display: flex;
+            gap: 20px;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            transform: scale(1.1);
+            background: #5568d3;
+        }
+        
+        /* Modal für Auftrags-Details */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .modal-content {
+            background: white;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 15px;
+            position: relative;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2em;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚴 Bike Workshop</h1>
+            <p class="subtitle">Auftrags-Verwaltung</p>
+        </header>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Gesamt</h3>
+                <div class="number" id="stat-gesamt">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Offen</h3>
+                <div class="number" id="stat-offen" style="color: #ff6b6b;">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>In Bearbeitung</h3>
+                <div class="number" id="stat-bearbeitung" style="color: #ffd43b;">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Fertig</h3>
+                <div class="number" id="stat-fertig" style="color: #51cf66;">0</div>
+            </div>
+        </div>
+        
+        <div class="auftraege-container">
+            <h2 style="margin-bottom: 20px;">Aufträge</h2>
+            
+            <div class="filter-buttons">
+                <button class="filter-btn active" onclick="filterAuftraege('ALLE')">Alle</button>
+                <button class="filter-btn" onclick="filterAuftraege('NICHT_BEGONNEN')">Offen</button>
+                <button class="filter-btn" onclick="filterAuftraege('IN_BEARBEITUNG')">In Bearbeitung</button>
+                <button class="filter-btn" onclick="filterAuftraege('FERTIG')">Fertig</button>
+            </div>
+            
+            <div id="auftraege-liste">
+                <div class="loading">Lade Aufträge...</div>
+            </div>
+        </div>
+    </div>
+    
+    <button class="refresh-btn" onclick="loadAuftraege()" title="Aktualisieren">🔄</button>
+    
+    <!-- Modal für Details -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+    
+    <script>
+        let alleAuftraege = [];
+        let currentFilter = 'ALLE';
+        
+        // Aufträge laden
+        async function loadAuftraege() {
+            try {
+                const response = await fetch('/api/auftraege');
+                const data = await response.json();
+                
+                if (data.success) {
+                    alleAuftraege = data.auftraege;
+                    updateStats();
+                    displayAuftraege();
+                }
+            } catch (error) {
+                document.getElementById('auftraege-liste').innerHTML = 
+                    '<div class="no-data">❌ Fehler beim Laden der Aufträge</div>';
+            }
+        }
+        
+        // Statistiken aktualisieren
+        function updateStats() {
+            const stats = {
+                gesamt: alleAuftraege.length,
+                offen: alleAuftraege.filter(a => a.status === 'NICHT_BEGONNEN').length,
+                bearbeitung: alleAuftraege.filter(a => a.status === 'IN_BEARBEITUNG').length,
+                fertig: alleAuftraege.filter(a => a.status === 'FERTIG').length
+            };
+            
+            document.getElementById('stat-gesamt').textContent = stats.gesamt;
+            document.getElementById('stat-offen').textContent = stats.offen;
+            document.getElementById('stat-bearbeitung').textContent = stats.bearbeitung;
+            document.getElementById('stat-fertig').textContent = stats.fertig;
+        }
+        
+        // Aufträge anzeigen
+        function displayAuftraege() {
+            const liste = document.getElementById('auftraege-liste');
+            
+            let filtered = currentFilter === 'ALLE' 
+                ? alleAuftraege 
+                : alleAuftraege.filter(a => a.status === currentFilter);
+            
+            if (filtered.length === 0) {
+                liste.innerHTML = '<div class="no-data">Keine Aufträge gefunden</div>';
+                return;
+            }
+            
+            liste.innerHTML = filtered.map(auftrag => `
+                <div class="auftrag-card status-${auftrag.status}" onclick="showDetails('${auftrag.auftragsnummer}')">
+                    <div class="auftrag-header">
+                        <div class="auftrag-nummer">#${auftrag.auftragsnummer}</div>
+                        <span class="status-badge status-${auftrag.status}">
+                            ${getStatusText(auftrag.status)}
+                        </span>
+                    </div>
+                    <div class="auftrag-info">
+                        <span>📅 ${formatDate(auftrag.scanDate)}</span>
+                        <span>📋 ${auftrag.sectionsCount} Abschnitte</span>
+                        <span>💰 ${auftrag.gesamtpreis.toFixed(2)} €</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Filter anwenden
+        function filterAuftraege(filter) {
+            currentFilter = filter;
+            
+            // Buttons aktualisieren
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            displayAuftraege();
+        }
+        
+        // Status-Text
+        function getStatusText(status) {
+            const texts = {
+                'NICHT_BEGONNEN': '🔴 Offen',
+                'IN_BEARBEITUNG': '🟡 In Arbeit',
+                'FERTIG': '🟢 Fertig'
+            };
+            return texts[status] || status;
+        }
+        
+        // Datum formatieren
+        function formatDate(dateString) {
+            if (!dateString) return 'Unbekannt';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('de-DE');
+        }
+        
+        // Details anzeigen
+        async function showDetails(auftragsnummer) {
+            try {
+                const response = await fetch(`/api/auftraege/${auftragsnummer}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const auftrag = data.auftrag;
+                    
+                    document.getElementById('modal-body').innerHTML = `
+                        <h2>Auftrag #${auftrag.auftragsnummer}</h2>
+                        <p><strong>Status:</strong> ${getStatusText(auftrag.status)}</p>
+                        <p><strong>Datum:</strong> ${formatDate(auftrag.scanDate)}</p>
+                        <p><strong>Gesamtpreis:</strong> ${
+                            auftrag.ausgewaehlteArtikel.reduce((sum, a) => sum + (a.preis * a.anzahl), 0).toFixed(2)
+                        } €</p>
+                        
+                        <h3 style="margin-top: 20px;">Artikel:</h3>
+                        <ul>
+                            ${auftrag.ausgewaehlteArtikel.map(a => `
+                                <li>${a.anzahl}x ${a.name} (${a.preis.toFixed(2)} €)</li>
+                            `).join('')}
+                        </ul>
+                        
+                        <h3 style="margin-top: 20px;">Abschnitte:</h3>
+                        ${auftrag.sections.map(s => `
+                            <div style="margin-bottom: 15px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                                <strong>${s.title}</strong>
+                                <ul style="margin-top: 10px;">
+                                    ${s.items.map(i => `
+                                        <li>${i.label}${i.additionalText ? ': ' + i.additionalText : ''}</li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        `).join('')}
+                    `;
+                    
+                    document.getElementById('modal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Fehler beim Laden der Details');
+            }
+        }
+        
+        // Modal schließen
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+        
+        // Modal bei Klick außerhalb schließen
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+        
+        // Initial laden
+        loadAuftraege();
+        
+        // Auto-refresh alle 30 Sekunden
+        setInterval(loadAuftraege, 30000);
+    </script>
+</body>
+</html>
